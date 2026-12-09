@@ -1,0 +1,393 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDownUp,
+  Check,
+  Copy,
+  ExternalLink,
+  Flame,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
+import { ZanoFunLogo } from "@/components/ZanoFunLogo";
+import { connectZanoCompanion, ConnectedWallet } from "@/lib/zano";
+
+const SWAP_ASSETS = [
+  { id: "ZANO", name: "Zano (Native L1)", badge: "Native" },
+  { id: "fUSD", name: "Freedom Dollar (fUSD)", badge: "Confidential" },
+  { id: "USDT-TRC20", name: "USDT (Tron TRC-20)", badge: "Bridge" },
+  { id: "USDT-ERC20", name: "USDT (Ethereum ERC-20)", badge: "Bridge" },
+  { id: "USDC", name: "USD Coin (USDC)", badge: "Bridge" },
+  { id: "ETH", name: "Ethereum (ETH)", badge: "Bridge" },
+  { id: "BTC", name: "Bitcoin (BTC)", badge: "Bridge" },
+];
+
+export default function ZanoFunPage() {
+  const [activeTab, setActiveTab] = useState<"launch" | "swap">("launch");
+  const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+
+  // Meme Token Launcher state
+  const [tokenName, setTokenName] = useState("Zano Pepe");
+  const [ticker, setTicker] = useState("ZPEPE");
+  const [supply, setSupply] = useState("1000000000");
+  const [decimals, setDecimals] = useState("4");
+  const [description, setDescription] = useState("Privacy-first community meme token on Zano.");
+  const [copiedRpc, setCopiedRpc] = useState(false);
+
+  // Multi-Asset Swap state
+  const [fromAsset, setFromAsset] = useState("USDT-TRC20");
+  const [toAsset, setToAsset] = useState("fUSD");
+  const [swapAmount, setSwapAmount] = useState("100");
+  const [freedomLive, setFreedomLive] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/api/freedom-swap")
+      .then((r) => r.json())
+      .then((d) => setFreedomLive(Boolean(d?.live)))
+      .catch(() => setFreedomLive(false));
+  }, []);
+
+  const rpcPayload = useMemo(() => {
+    return JSON.stringify(
+      {
+        jsonrpc: "2.0",
+        id: "0",
+        method: "deploy_asset",
+        params: {
+          asset_descriptor: {
+            full_name: tokenName || "My Zano Meme",
+            ticker: (ticker || "MEME").toUpperCase(),
+            total_max_supply: Number(supply) || 1000000,
+            current_supply: Number(supply) || 1000000,
+            decimal_point: Number(decimals) || 4,
+            meta_info: description || "",
+            hidden_supply: false,
+          },
+          destinations: wallet?.address
+            ? [{ address: wallet.address, amount: Number(supply) || 1000000 }]
+            : [],
+        },
+      },
+      null,
+      2
+    );
+  }, [tokenName, ticker, supply, decimals, description, wallet]);
+
+  async function handleConnect() {
+    setConnecting(true);
+    setWalletError(null);
+    const res = await connectZanoCompanion();
+    setConnecting(false);
+    if (res.wallet) {
+      setWallet(res.wallet);
+    } else {
+      setWalletError(res.error || "Could not connect to Zano Companion");
+    }
+  }
+
+  function copyRpc() {
+    navigator.clipboard.writeText(rpcPayload);
+    setCopiedRpc(true);
+    setTimeout(() => setCopiedRpc(false), 1800);
+  }
+
+  function flipSwapAssets() {
+    setFromAsset(toAsset);
+    setToAsset(fromAsset);
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070B14]/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <ZanoFunLogo />
+          <div className="flex items-center gap-3">
+            <a
+              href="https://www.freedomdollar.com/en"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden text-sm text-slate-400 transition hover:text-white sm:inline-flex items-center gap-1"
+            >
+              Freedom Dollar <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <button
+              onClick={handleConnect}
+              disabled={connecting}
+              className="inline-flex items-center gap-2 rounded-xl border border-pink-500/40 bg-pink-500/15 px-4 py-2 text-sm font-medium text-pink-200 transition hover:bg-pink-500/25 disabled:opacity-60 cursor-pointer"
+            >
+              <Wallet className="h-4 w-4 text-sky-400" />
+              {connecting
+                ? "Connecting..."
+                : wallet
+                ? wallet.alias || `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}`
+                : "Connect Zano Companion"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
+        {/* Hero */}
+        <section className="mb-8 text-center">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-3.5 py-1 text-xs font-medium text-pink-300">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Confidential Meme Launchpad &amp; Multi-Asset Swap on Zano
+          </div>
+          <h1 className="mx-auto max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            Launch{" "}
+            <span className="bg-gradient-to-r from-sky-400 via-indigo-400 to-pink-400 bg-clip-text text-transparent">
+              Private Meme Tokens
+            </span>{" "}
+            &amp; Swap Instantly.
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
+            Deploy untraceable Confidential Assets on Zano or swap ZANO, fUSD, USDT, ETH, BTC, and
+            USDC via Freedom Dollar.
+          </p>
+
+          {walletError && (
+            <div className="mx-auto mt-4 max-w-xl rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+              {walletError}
+            </div>
+          )}
+
+          {/* Mode Tabs */}
+          <div className="mt-7 inline-flex rounded-2xl border border-white/10 bg-[#0D1322] p-1.5">
+            <button
+              onClick={() => setActiveTab("launch")}
+              className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition cursor-pointer ${
+                activeTab === "launch"
+                  ? "bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 text-white shadow-lg"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Rocket className="h-4 w-4" />
+              Launch Meme Token
+            </button>
+            <button
+              onClick={() => setActiveTab("swap")}
+              className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition cursor-pointer ${
+                activeTab === "swap"
+                  ? "bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 text-white shadow-lg"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <ArrowDownUp className="h-4 w-4" />
+              Multi-Asset Swap
+            </button>
+          </div>
+        </section>
+
+        {activeTab === "launch" ? (
+          <section className="grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0D1322]/90 p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-pink-400" />
+                  Confidential Asset Config
+                </h2>
+                <span className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-400">
+                  deploy_asset
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Token Name
+                  </label>
+                  <input
+                    type="text"
+                    value={tokenName}
+                    onChange={(e) => setTokenName(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Ticker Symbol
+                  </label>
+                  <input
+                    type="text"
+                    value={ticker}
+                    onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                    className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white uppercase focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Max Supply
+                  </label>
+                  <input
+                    type="number"
+                    value={supply}
+                    onChange={(e) => setSupply(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Decimals
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="12"
+                    value={decimals}
+                    onChange={(e) => setDecimals(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Description / Meta Info
+                </label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white focus:border-pink-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-2xl border border-pink-500/25 bg-[#0D1322]/90 p-6 shadow-2xl flex flex-col justify-between">
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-medium uppercase tracking-wider text-pink-300 flex items-center gap-1.5">
+                    <Flame className="h-3.5 w-3.5" /> Wallet RPC Payload
+                  </span>
+                  <button
+                    onClick={copyRpc}
+                    className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
+                  >
+                    {copiedRpc ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" /> Copy JSON
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="max-h-72 overflow-auto rounded-xl border border-white/10 bg-[#070B14] p-3 font-mono text-[11px] text-slate-300">
+                  {rpcPayload}
+                </pre>
+              </div>
+              <p className="mt-4 text-[11px] text-slate-400">
+                Connect Zano Companion to auto-fill your destination address, then run{" "}
+                <code className="text-slate-200">deploy_asset</code> against your{" "}
+                <code className="text-slate-200">simplewallet</code> RPC.
+              </p>
+            </div>
+          </section>
+        ) : (
+          <section className="mx-auto max-w-lg rounded-2xl border border-indigo-500/30 bg-[#0D1322]/95 p-6 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">Freedom Dollar Multi-Asset Swap</h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  freedomLive
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-sky-500/15 text-sky-300"
+                }`}
+              >
+                {freedomLive ? "API Online" : "Freedom Swap"}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <div className="rounded-xl border border-white/10 bg-[#070B14] p-4">
+                <label className="mb-1.5 block text-xs text-slate-400">From</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="number"
+                    min="0"
+                    value={swapAmount}
+                    onChange={(e) => setSwapAmount(e.target.value)}
+                    className="w-full bg-transparent text-2xl font-bold text-white focus:outline-none"
+                  />
+                  <select
+                    value={fromAsset}
+                    onChange={(e) => setFromAsset(e.target.value)}
+                    className="rounded-xl border border-white/10 bg-[#0D1322] px-3 py-2 text-sm text-white focus:outline-none"
+                  >
+                    {SWAP_ASSETS.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-center">
+                <button
+                  onClick={flipSwapAssets}
+                  className="rounded-full border border-white/10 bg-[#070B14] p-2 text-slate-300 hover:text-white transition cursor-pointer"
+                  aria-label="Flip swap assets"
+                >
+                  <ArrowDownUp className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-[#070B14] p-4">
+                <label className="mb-1.5 block text-xs text-slate-400">To</label>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-lg font-medium text-slate-300">
+                    {swapAmount || "0"} {toAsset} (est.)
+                  </span>
+                  <select
+                    value={toAsset}
+                    onChange={(e) => setToAsset(e.target.value)}
+                    className="rounded-xl border border-white/10 bg-[#0D1322] px-3 py-2 text-sm text-white focus:outline-none"
+                  >
+                    {SWAP_ASSETS.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <a
+                href={`https://www.freedomdollar.com/en?from=${encodeURIComponent(fromAsset)}&to=${encodeURIComponent(toAsset)}&amount=${encodeURIComponent(swapAmount)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95"
+              >
+                Continue Swap on Freedom Dollar <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        ZanoFun | Open-Source Ecosystem Contribution for{" "}
+        <a
+          href="https://zano.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-slate-300 hover:text-white underline"
+        >
+          Zano.org
+        </a>
+      </footer>
+    </div>
+  );
+}
