@@ -105,7 +105,6 @@ export async function deployConfidentialAsset(params: {
       }
     }
 
-    // Fallback: open Zano Wallet via zano: URI and copy deploy_asset payload
     const payload = JSON.stringify(
       {
         jsonrpc: "2.0",
@@ -133,12 +132,9 @@ export async function deployConfidentialAsset(params: {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       await navigator.clipboard.writeText(payload).catch(() => {});
     }
-    if (typeof window !== "undefined") {
-      window.location.href = destinationAddress ? `zano:${destinationAddress}` : "zano:";
-    }
 
     return {
-      txHash: "Opened Zano Wallet & copied deploy_asset config to clipboard",
+      txHash: "Asset config copied to clipboard! Paste into Zano Desktop Wallet -> Control assets.",
     };
   } catch (err) {
     if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
