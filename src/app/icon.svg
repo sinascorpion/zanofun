@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="zanoFunGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#EC4899" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0B0F19" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#zanoFunGrad)" stroke-opacity="0.4" stroke-width="1.5" />
+  <path d="M18 20H46L22 44H46" stroke="url(#zanoFunGrad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 14L48 18L52 20L48 22L46 26L44 22L40 20L44 18Z" fill="#EC4899" />
+</svg>
