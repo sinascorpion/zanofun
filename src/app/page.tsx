@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowDownUp,
+  ExternalLink,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -35,11 +36,7 @@ export default function ZanoFunPage() {
   const [fromAsset, setFromAsset] = useState("ZANO");
   const [toAsset, setToAsset] = useState("fUSD");
   const [swapAmount, setSwapAmount] = useState("10");
-  const [destAddress, setDestAddress] = useState("");
   const [freedomLive, setFreedomLive] = useState<boolean | null>(null);
-  const [swapping, setSwapping] = useState(false);
-  const [swapResult, setSwapResult] = useState<string | null>(null);
-  const [swapError, setSwapError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/freedom-swap")
@@ -55,9 +52,6 @@ export default function ZanoFunPage() {
     setConnecting(false);
     if (res.wallet) {
       setWallet(res.wallet);
-      if (res.wallet.address && !destAddress) {
-        setDestAddress(res.wallet.address);
-      }
     } else {
       setWalletError(res.error || "Could not connect to Zano Companion");
     }
@@ -91,38 +85,6 @@ export default function ZanoFunPage() {
   function flipSwapAssets() {
     setFromAsset(toAsset);
     setToAsset(fromAsset);
-  }
-
-  async function handleInAppSwap() {
-    if (!destAddress.trim()) {
-      setSwapError("Please connect Zano Companion or enter a destination address.");
-      return;
-    }
-    setSwapping(true);
-    setSwapError(null);
-    setSwapResult(null);
-    try {
-      const res = await fetch("/api/freedom-swap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: fromAsset,
-          to: toAsset,
-          amount: Number(swapAmount) || 0,
-          destinationAddress: destAddress.trim(),
-        }),
-      });
-      const json = await res.json();
-      if (json.ok) {
-        setSwapResult(JSON.stringify(json.data, null, 2));
-      } else {
-        setSwapError(json.error || "Swap route could not be initiated.");
-      }
-    } catch {
-      setSwapError("Network error while contacting Freedom Swap API.");
-    } finally {
-      setSwapping(false);
-    }
   }
 
   return (
@@ -459,38 +421,14 @@ export default function ZanoFunPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-[#070B14] p-3">
-                <label className="mb-1 block text-[11px] text-slate-400">
-                  Destination Address (Zano)
-                </label>
-                <input
-                  type="text"
-                  value={destAddress}
-                  onChange={(e) => setDestAddress(e.target.value)}
-                  placeholder="Connect Zano Companion or paste Zx... address"
-                  className="w-full bg-transparent font-mono text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
-                />
-              </div>
-
-              <button
-                onClick={handleInAppSwap}
-                disabled={swapping}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              <a
+                href="https://www.freedomdollar.com/en"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95"
               >
-                {swapping ? "Swapping..." : "Swap"}
-              </button>
-
-              {swapError && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                  {swapError}
-                </div>
-              )}
-
-              {swapResult && (
-                <pre className="max-h-48 overflow-auto rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 font-mono text-[11px] text-emerald-200">
-                  {swapResult}
-                </pre>
-              )}
+                Swap <ExternalLink className="h-4 w-4" />
+              </a>
             </div>
           </section>
         )}
