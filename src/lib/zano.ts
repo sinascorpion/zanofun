@@ -41,3 +41,81 @@ export async function connectZanoCompanion(): Promise<{
     };
   }
 }
+
+export async function deployConfidentialAsset(params: {
+  fullName: string;
+  ticker: string;
+  supply: number;
+  decimals: number;
+  metaInfo: string;
+}): Promise<{
+  txHash?: string;
+  assetId?: string;
+  error?: string;
+}> {
+  try {
+    const zanoWallet = new ZanoWallet();
+    const walletRes = await zanoWallet.getWallet();
+    const anyWallet = walletRes as unknown as Record<string, unknown> | null | undefined;
+    const walletData =
+      (anyWallet?.data as Record<string, unknown> | undefined) ||
+      (anyWallet?.result as Record<string, unknown> | undefined) ||
+      anyWallet;
+
+    const destinationAddress =
+      walletData && typeof walletData.address === "string" ? walletData.address : "";
+
+    const walletAny = zanoWallet as unknown as {
+      deployAsset?: (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+    };
+
+    if (typeof walletAny.deployAsset !== "function") {
+      return {
+        error:
+          "Direct asset deployment is not exposed by this Zano Companion version. Please update Zano Companion or use Zano Desktop Wallet.",
+      };
+    }
+
+    const res = await walletAny.deployAsset({
+      asset_descriptor: {
+        full_name: params.fullName,
+        ticker: params.ticker,
+        total_max_supply: params.supply,
+        current_supply: params.supply,
+        decimal_point: params.decimals,
+        meta_info: params.metaInfo,
+        hidden_supply: false,
+      },
+      destinations: destinationAddress
+        ? [{ address: destinationAddress, amount: params.supply }]
+        : [],
+    });
+
+    const data =
+      (res?.data as Record<string, unknown> | undefined) ||
+      (res?.result as Record<string, unknown> | undefined) ||
+      res;
+
+    const txHash =
+      (data?.tx_id as string | undefined) ||
+      (data?.tx_hash as string | undefined) ||
+      (data?.txHash as string | undefined);
+    const assetId = (data?.new_asset_id as string | undefined) || (data?.asset_id as string | undefined);
+
+    if (txHash || assetId) {
+      return {
+        txHash: txHash ? String(txHash) : undefined,
+        assetId: assetId ? String(assetId) : undefined,
+      };
+    }
+
+    return { error: "Deployment was cancelled or did not return a transaction ID." };
+  } catch (err) {
+    if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
+      return { error: "Zano Companion browser extension is not installed." };
+    }
+    return {
+      error: err instanceof Error ? err.message : "Asset deployment failed or was rejected.",
+    };
+  }
+}

@@ -1,18 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowDownUp,
-  Check,
-  Copy,
-  Flame,
   Rocket,
   ShieldCheck,
   Sparkles,
   Wallet,
 } from "lucide-react";
 import { ZanoFunLogo } from "@/components/ZanoFunLogo";
-import { connectZanoCompanion, ConnectedWallet } from "@/lib/zano";
+import { connectZanoCompanion, ConnectedWallet, deployConfidentialAsset } from "@/lib/zano";
 
 const SWAP_ASSETS = [
   { id: "ZANO", name: "Zano (Native L1)", badge: "Native" },
@@ -34,8 +31,11 @@ export default function ZanoFunPage() {
   const [ticker, setTicker] = useState("ZPEPE");
   const [supply, setSupply] = useState("1000000000");
   const [decimals, setDecimals] = useState("4");
+  const [logoUrl, setLogoUrl] = useState("");
   const [description, setDescription] = useState("Privacy-first community meme token on Zano.");
-  const [copiedRpc, setCopiedRpc] = useState(false);
+  const [deploying, setDeploying] = useState(false);
+  const [deployResult, setDeployResult] = useState<{ txHash?: string; assetId?: string } | null>(null);
+  const [deployError, setDeployError] = useState<string | null>(null);
 
   const [fromAsset, setFromAsset] = useState("USDT-TRC20");
   const [toAsset, setToAsset] = useState("fUSD");
@@ -53,32 +53,6 @@ export default function ZanoFunPage() {
       .catch(() => setFreedomLive(false));
   }, []);
 
-  const rpcPayload = useMemo(() => {
-    return JSON.stringify(
-      {
-        jsonrpc: "2.0",
-        id: "0",
-        method: "deploy_asset",
-        params: {
-          asset_descriptor: {
-            full_name: tokenName || "My Zano Meme",
-            ticker: (ticker || "MEME").toUpperCase(),
-            total_max_supply: Number(supply) || 1000000,
-            current_supply: Number(supply) || 1000000,
-            decimal_point: Number(decimals) || 4,
-            meta_info: description || "",
-            hidden_supply: false,
-          },
-          destinations: wallet?.address
-            ? [{ address: wallet.address, amount: Number(supply) || 1000000 }]
-            : [],
-        },
-      },
-      null,
-      2
-    );
-  }, [tokenName, ticker, supply, decimals, description, wallet]);
-
   async function handleConnect() {
     setConnecting(true);
     setWalletError(null);
@@ -94,10 +68,29 @@ export default function ZanoFunPage() {
     }
   }
 
-  function copyRpc() {
-    navigator.clipboard.writeText(rpcPayload);
-    setCopiedRpc(true);
-    setTimeout(() => setCopiedRpc(false), 1800);
+  async function handleDeploy() {
+    setDeploying(true);
+    setDeployError(null);
+    setDeployResult(null);
+
+    const metaInfo = logoUrl.trim()
+      ? JSON.stringify({ description: description.trim(), logo: logoUrl.trim() })
+      : description.trim();
+
+    const res = await deployConfidentialAsset({
+      fullName: tokenName.trim() || "My Zano Meme",
+      ticker: (ticker.trim() || "MEME").toUpperCase(),
+      supply: Number(supply) || 1000000,
+      decimals: Number(decimals) || 4,
+      metaInfo,
+    });
+
+    setDeploying(false);
+    if (res.txHash || res.assetId) {
+      setDeployResult({ txHash: res.txHash, assetId: res.assetId });
+    } else {
+      setDeployError(res.error || "Could not deploy asset.");
+    }
   }
 
   function flipSwapAssets() {
@@ -196,10 +189,6 @@ export default function ZanoFunPage() {
             </span>{" "}
             &amp; Swap Instantly.
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
-            Deploy untraceable Confidential Assets on Zano or swap ZANO, fUSD, USDT, ETH, BTC, and
-            USDC directly in-app via Freedom Swap API.
-          </p>
 
           {walletError && (
             <div className="mx-auto mt-4 max-w-xl rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
@@ -243,7 +232,7 @@ export default function ZanoFunPage() {
                   Confidential Asset Config
                 </h2>
                 <span className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-400">
-                  deploy_asset
+                  Zano L1
                 </span>
               </div>
 
@@ -301,6 +290,19 @@ export default function ZanoFunPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Logo Image URL (Optional, e.g. ImgBB)
+                </label>
+                <input
+                  type="url"
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                  placeholder="https://i.ibb.co/..."
+                  className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-pink-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Description / Meta Info
                 </label>
                 <input
@@ -314,34 +316,82 @@ export default function ZanoFunPage() {
 
             <div className="lg:col-span-5 rounded-2xl border border-pink-500/25 bg-[#0D1322]/90 p-6 shadow-2xl flex flex-col justify-between">
               <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-medium uppercase tracking-wider text-pink-300 flex items-center gap-1.5">
-                    <Flame className="h-3.5 w-3.5" /> Wallet RPC Payload
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="text-xs font-medium uppercase tracking-wider text-pink-300">
+                    Token Preview
                   </span>
-                  <button
-                    onClick={copyRpc}
-                    className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
-                  >
-                    {copiedRpc ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" /> Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" /> Copy JSON
-                      </>
-                    )}
-                  </button>
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                    Confidential Asset
+                  </span>
                 </div>
-                <pre className="max-h-72 overflow-auto rounded-xl border border-white/10 bg-[#070B14] p-3 font-mono text-[11px] text-slate-300">
-                  {rpcPayload}
-                </pre>
+
+                <div className="rounded-xl border border-white/10 bg-[#070B14] p-5 text-center">
+                  {logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={logoUrl}
+                      alt={tokenName || "Token Logo"}
+                      className="mx-auto mb-3 h-16 w-16 rounded-full object-cover border border-pink-500/40"
+                    />
+                  ) : (
+                    <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/20 via-indigo-500/20 to-pink-500/20 border border-pink-500/30 text-lg font-bold text-pink-300">
+                      {(ticker || "ZN").slice(0, 3)}
+                    </div>
+                  )}
+
+                  <h3 className="text-xl font-bold text-white">{tokenName || "My Zano Meme"}</h3>
+                  <p className="text-xs font-mono text-pink-300 mt-0.5">
+                    ${(ticker || "MEME").toUpperCase()}
+                  </p>
+                  <p className="mt-3 text-xs text-slate-400 line-clamp-2">{description}</p>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-white/5 p-2.5 text-xs">
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Supply</span>
+                      <span className="font-semibold text-white">
+                        {Number(supply || 0).toLocaleString()}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Decimals</span>
+                      <span className="font-semibold text-white">{decimals || "4"}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <p className="mt-4 text-[11px] text-slate-400">
-                Connect Zano Companion to auto-fill your destination address, then run{" "}
-                <code className="text-slate-200">deploy_asset</code> against your{" "}
-                <code className="text-slate-200">simplewallet</code> RPC.
-              </p>
+
+              <div className="mt-5 space-y-2.5">
+                <button
+                  onClick={handleDeploy}
+                  disabled={deploying}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                >
+                  <Rocket className="h-4 w-4" />
+                  {deploying ? "Deploying on Zano..." : "Deploy on Zano Network"}
+                </button>
+
+                {deployError && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                    {deployError}
+                  </div>
+                )}
+
+                {deployResult && (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200 space-y-1">
+                    <p className="font-semibold">Asset deployed on Zano!</p>
+                    {deployResult.assetId && (
+                      <p className="break-all font-mono text-[11px]">
+                        Asset ID: {deployResult.assetId}
+                      </p>
+                    )}
+                    {deployResult.txHash && (
+                      <p className="break-all font-mono text-[11px]">
+                        TX: {deployResult.txHash}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </section>
         ) : (
