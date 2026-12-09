@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownUp,
   ExternalLink,
@@ -25,7 +25,7 @@ export default function ZanoFunPage() {
 
   const [tokenName, setTokenName] = useState("Zano Pepe");
   const [ticker, setTicker] = useState("ZPEPE");
-  const [supply, setSupply] = useState("1000000000");
+  const [supply, setSupply] = useState("1000000");
   const [decimals, setDecimals] = useState("4");
   const [logoUrl, setLogoUrl] = useState("");
   const [description, setDescription] = useState("Privacy-first community meme token on Zano.");
@@ -37,6 +37,11 @@ export default function ZanoFunPage() {
   const [toAsset, setToAsset] = useState("fUSD");
   const [swapAmount, setSwapAmount] = useState("10");
   const [freedomLive, setFreedomLive] = useState<boolean | null>(null);
+
+  const maxAllowedSupply = useMemo(() => {
+    const d = Math.min(12, Math.max(0, Number(decimals) || 0));
+    return Math.floor(18446744073709551615 / Math.pow(10, d));
+  }, [decimals]);
 
   useEffect(() => {
     fetch("/api/freedom-swap")
@@ -62,6 +67,7 @@ export default function ZanoFunPage() {
     setDeployError(null);
     setDeployResult(null);
 
+    const safeSupply = Math.min(maxAllowedSupply, Math.max(1, Number(supply) || 1000000));
     const metaInfo = logoUrl.trim()
       ? JSON.stringify({ description: description.trim(), logo: logoUrl.trim() })
       : description.trim();
@@ -69,8 +75,8 @@ export default function ZanoFunPage() {
     const res = await deployConfidentialAsset({
       fullName: tokenName.trim() || "My Zano Meme",
       ticker: (ticker.trim() || "MEME").toUpperCase(),
-      supply: Number(supply) || 1000000,
-      decimals: Number(decimals) || 4,
+      supply: safeSupply,
+      decimals: Math.min(12, Math.max(0, Number(decimals) || 4)),
       metaInfo,
     });
 
@@ -221,10 +227,12 @@ export default function ZanoFunPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Max Supply
+                    Max Supply (Max: {maxAllowedSupply.toLocaleString()})
                   </label>
                   <input
                     type="number"
+                    min="1"
+                    max={maxAllowedSupply}
                     value={supply}
                     onChange={(e) => setSupply(e.target.value)}
                     className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3.5 py-2.5 text-sm text-white focus:border-pink-500 focus:outline-none"
@@ -232,7 +240,7 @@ export default function ZanoFunPage() {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Decimals
+                    Decimals (0 to 12)
                   </label>
                   <input
                     type="number"
@@ -324,7 +332,7 @@ export default function ZanoFunPage() {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
                 >
                   <Rocket className="h-4 w-4" />
-                  {deploying ? "Deploying on Zano..." : "Deploy on Zano Network"}
+                  {deploying ? "Generating..." : "Deploy on Zano Network"}
                 </button>
 
                 {deployError && (
@@ -334,17 +342,12 @@ export default function ZanoFunPage() {
                 )}
 
                 {deployResult && (
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200 space-y-1">
-                    <p className="font-semibold">Asset deployed on Zano!</p>
-                    {deployResult.assetId && (
-                      <p className="break-all font-mono text-[11px]">
-                        Asset ID: {deployResult.assetId}
-                      </p>
-                    )}
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200 space-y-2">
+                    <p className="font-semibold">Copied to clipboard! Paste into Zano Desktop Wallet:</p>
                     {deployResult.txHash && (
-                      <p className="break-all font-mono text-[11px]">
-                        TX: {deployResult.txHash}
-                      </p>
+                      <pre className="whitespace-pre-line break-all font-mono text-[11px] leading-relaxed text-emerald-100">
+                        {deployResult.txHash}
+                      </pre>
                     )}
                   </div>
                 )}
