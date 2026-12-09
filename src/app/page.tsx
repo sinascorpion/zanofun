@@ -14,11 +14,6 @@ import { connectZanoCompanion, ConnectedWallet, deployConfidentialAsset } from "
 const SWAP_ASSETS = [
   { id: "ZANO", name: "Zano (Native L1)", badge: "Native" },
   { id: "fUSD", name: "Freedom Dollar (fUSD)", badge: "Confidential" },
-  { id: "USDT-TRC20", name: "USDT (Tron TRC-20)", badge: "Bridge" },
-  { id: "USDT-ERC20", name: "USDT (Ethereum ERC-20)", badge: "Bridge" },
-  { id: "USDC", name: "USD Coin (USDC)", badge: "Bridge" },
-  { id: "ETH", name: "Ethereum (ETH)", badge: "Bridge" },
-  { id: "BTC", name: "Bitcoin (BTC)", badge: "Bridge" },
 ];
 
 export default function ZanoFunPage() {
@@ -37,9 +32,9 @@ export default function ZanoFunPage() {
   const [deployResult, setDeployResult] = useState<{ txHash?: string; assetId?: string } | null>(null);
   const [deployError, setDeployError] = useState<string | null>(null);
 
-  const [fromAsset, setFromAsset] = useState("USDT-TRC20");
+  const [fromAsset, setFromAsset] = useState("ZANO");
   const [toAsset, setToAsset] = useState("fUSD");
-  const [swapAmount, setSwapAmount] = useState("100");
+  const [swapAmount, setSwapAmount] = useState("10");
   const [destAddress, setDestAddress] = useState("");
   const [freedomLive, setFreedomLive] = useState<boolean | null>(null);
   const [swapping, setSwapping] = useState(false);
@@ -180,7 +175,7 @@ export default function ZanoFunPage() {
         <section className="mb-8 text-center">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-3.5 py-1 text-xs font-medium text-pink-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Confidential Meme Launchpad &amp; Multi-Asset Swap on Zano
+            Confidential Meme Launchpad &amp; Native Swap on Zano
           </div>
           <h1 className="mx-auto max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl">
             Launch{" "}
@@ -218,7 +213,7 @@ export default function ZanoFunPage() {
               }`}
             >
               <ArrowDownUp className="h-4 w-4" />
-              Multi-Asset Swap
+              Native Swap
             </button>
           </div>
         </section>
@@ -397,7 +392,7 @@ export default function ZanoFunPage() {
         ) : (
           <section className="mx-auto max-w-lg rounded-2xl border border-indigo-500/30 bg-[#0D1322]/95 p-6 shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">In-App Multi-Asset Swap</h2>
+              <h2 className="text-lg font-semibold text-white">Native Zano Swap</h2>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                   freedomLive
@@ -405,7 +400,7 @@ export default function ZanoFunPage() {
                     : "bg-sky-500/15 text-sky-300"
                 }`}
               >
-                {freedomLive ? "API Online" : "Freedom Swap"}
+                {freedomLive ? "API Online" : "ZANO ↔ fUSD"}
               </span>
             </div>
 
@@ -466,7 +461,7 @@ export default function ZanoFunPage() {
 
               <div className="rounded-xl border border-white/10 bg-[#070B14] p-3">
                 <label className="mb-1 block text-[11px] text-slate-400">
-                  Destination Address (Zano / Receiver)
+                  Destination Address (Zano)
                 </label>
                 <input
                   type="text"
@@ -482,7 +477,7 @@ export default function ZanoFunPage() {
                 disabled={swapping}
                 className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
               >
-                {swapping ? "Initiating Swap..." : "Swap Directly via API"}
+                {swapping ? "Swapping..." : "Swap"}
               </button>
 
               {swapError && (
