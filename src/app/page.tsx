@@ -5,7 +5,6 @@ import {
   ArrowDownUp,
   Check,
   Copy,
-  ExternalLink,
   Flame,
   Rocket,
   ShieldCheck,
@@ -41,7 +40,11 @@ export default function ZanoFunPage() {
   const [fromAsset, setFromAsset] = useState("USDT-TRC20");
   const [toAsset, setToAsset] = useState("fUSD");
   const [swapAmount, setSwapAmount] = useState("100");
+  const [destAddress, setDestAddress] = useState("");
   const [freedomLive, setFreedomLive] = useState<boolean | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const [swapResult, setSwapResult] = useState<string | null>(null);
+  const [swapError, setSwapError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/freedom-swap")
@@ -83,6 +86,9 @@ export default function ZanoFunPage() {
     setConnecting(false);
     if (res.wallet) {
       setWallet(res.wallet);
+      if (res.wallet.address && !destAddress) {
+        setDestAddress(res.wallet.address);
+      }
     } else {
       setWalletError(res.error || "Could not connect to Zano Companion");
     }
@@ -97,6 +103,38 @@ export default function ZanoFunPage() {
   function flipSwapAssets() {
     setFromAsset(toAsset);
     setToAsset(fromAsset);
+  }
+
+  async function handleInAppSwap() {
+    if (!destAddress.trim()) {
+      setSwapError("Please connect Zano Companion or enter a destination address.");
+      return;
+    }
+    setSwapping(true);
+    setSwapError(null);
+    setSwapResult(null);
+    try {
+      const res = await fetch("/api/freedom-swap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: fromAsset,
+          to: toAsset,
+          amount: Number(swapAmount) || 0,
+          destinationAddress: destAddress.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setSwapResult(JSON.stringify(json.data, null, 2));
+      } else {
+        setSwapError(json.error || "Swap route could not be initiated.");
+      }
+    } catch {
+      setSwapError("Network error while contacting Freedom Swap API.");
+    } finally {
+      setSwapping(false);
+    }
   }
 
   return (
@@ -160,7 +198,7 @@ export default function ZanoFunPage() {
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
             Deploy untraceable Confidential Assets on Zano or swap ZANO, fUSD, USDT, ETH, BTC, and
-            USDC via Freedom Dollar.
+            USDC directly in-app via Freedom Swap API.
           </p>
 
           {walletError && (
@@ -309,7 +347,7 @@ export default function ZanoFunPage() {
         ) : (
           <section className="mx-auto max-w-lg rounded-2xl border border-indigo-500/30 bg-[#0D1322]/95 p-6 shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">Freedom Dollar Multi-Asset Swap</h2>
+              <h2 className="text-lg font-semibold text-white">In-App Multi-Asset Swap</h2>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                   freedomLive
@@ -376,14 +414,38 @@ export default function ZanoFunPage() {
                 </div>
               </div>
 
-              <a
-                href={`https://www.freedomdollar.com/en?from=${encodeURIComponent(fromAsset)}&to=${encodeURIComponent(toAsset)}&amount=${encodeURIComponent(swapAmount)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95"
+              <div className="rounded-xl border border-white/10 bg-[#070B14] p-3">
+                <label className="mb-1 block text-[11px] text-slate-400">
+                  Destination Address (Zano / Receiver)
+                </label>
+                <input
+                  type="text"
+                  value={destAddress}
+                  onChange={(e) => setDestAddress(e.target.value)}
+                  placeholder="Connect Zano Companion or paste Zx... address"
+                  className="w-full bg-transparent font-mono text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+
+              <button
+                onClick={handleInAppSwap}
+                disabled={swapping}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-pink-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
               >
-                Continue Swap on Freedom Dollar <ExternalLink className="h-4 w-4" />
-              </a>
+                {swapping ? "Initiating Swap..." : "Swap Directly via API"}
+              </button>
+
+              {swapError && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                  {swapError}
+                </div>
+              )}
+
+              {swapResult && (
+                <pre className="max-h-48 overflow-auto rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 font-mono text-[11px] text-emerald-200">
+                  {swapResult}
+                </pre>
+              )}
             </div>
           </section>
         )}
