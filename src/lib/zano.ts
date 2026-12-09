@@ -53,95 +53,20 @@ export async function deployConfidentialAsset(params: {
   assetId?: string;
   error?: string;
 }> {
-  try {
-    const zanoWallet = new ZanoWallet();
-    const walletRes = await zanoWallet.getWallet();
-    const anyWallet = walletRes as unknown as Record<string, unknown> | null | undefined;
-    const walletData =
-      (anyWallet?.data as Record<string, unknown> | undefined) ||
-      (anyWallet?.result as Record<string, unknown> | undefined) ||
-      anyWallet;
+  const formattedFields = [
+    `Ticker: ${params.ticker}`,
+    `Full name: ${params.fullName}`,
+    `Total Max Supply: ${params.supply}`,
+    `Current Supply: ${params.supply}`,
+    `Decimal Point: ${params.decimals}`,
+    `Meta info: ${params.metaInfo}`,
+  ].join("\n");
 
-    const destinationAddress =
-      walletData && typeof walletData.address === "string" ? walletData.address : "";
-
-    const walletAny = zanoWallet as unknown as {
-      deployAsset?: (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
-    };
-
-    if (typeof walletAny.deployAsset === "function") {
-      const res = await walletAny.deployAsset({
-        asset_descriptor: {
-          full_name: params.fullName,
-          ticker: params.ticker,
-          total_max_supply: params.supply,
-          current_supply: params.supply,
-          decimal_point: params.decimals,
-          meta_info: params.metaInfo,
-          hidden_supply: false,
-        },
-        destinations: destinationAddress
-          ? [{ address: destinationAddress, amount: params.supply }]
-          : [],
-      });
-
-      const data =
-        (res?.data as Record<string, unknown> | undefined) ||
-        (res?.result as Record<string, unknown> | undefined) ||
-        res;
-
-      const txHash =
-        (data?.tx_id as string | undefined) ||
-        (data?.tx_hash as string | undefined) ||
-        (data?.txHash as string | undefined);
-      const assetId =
-        (data?.new_asset_id as string | undefined) || (data?.asset_id as string | undefined);
-
-      if (txHash || assetId) {
-        return {
-          txHash: txHash ? String(txHash) : undefined,
-          assetId: assetId ? String(assetId) : undefined,
-        };
-      }
-    }
-
-    const payload = JSON.stringify(
-      {
-        jsonrpc: "2.0",
-        id: "0",
-        method: "deploy_asset",
-        params: {
-          asset_descriptor: {
-            full_name: params.fullName,
-            ticker: params.ticker,
-            total_max_supply: params.supply,
-            current_supply: params.supply,
-            decimal_point: params.decimals,
-            meta_info: params.metaInfo,
-            hidden_supply: false,
-          },
-          destinations: destinationAddress
-            ? [{ address: destinationAddress, amount: params.supply }]
-            : [],
-        },
-      },
-      null,
-      2
-    );
-
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      await navigator.clipboard.writeText(payload).catch(() => {});
-    }
-
-    return {
-      txHash: "Asset config copied to clipboard! Paste into Zano Desktop Wallet -> Control assets.",
-    };
-  } catch (err) {
-    if (err instanceof ZanoWebError && err.code === "ZANO_WALLET_NOT_AVAILABLE") {
-      return { error: "Zano Companion browser extension is not installed." };
-    }
-    return {
-      error: err instanceof Error ? err.message : "Asset deployment failed or was rejected.",
-    };
+  if (typeof navigator !== "undefined" && navigator.clipboard) {
+    await navigator.clipboard.writeText(formattedFields).catch(() => {});
   }
+
+  return {
+    txHash: formattedFields,
+  };
 }
